@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New York Trip 2026 May</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --ink: #172026;
+      --muted: #64717c;
+      --paper: #fbfaf6;
+      --line: #d9d1c4;
+      --amber: #c77728;
+      --teal: #126e78;
+      --rose: #a43d51;
+    }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    body.locked { overflow: hidden; }
+    .gate {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+      background: linear-gradient(180deg, rgba(12,16,20,0.72), rgba(12,16,20,0.92)), url('assets/photos/0001-01.jpg') center/cover;
+      color: white;
+    }
+    .gate.hidden { display: none; }
+    .gate-card { width: min(440px, 100%); border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; padding: 1.5rem; background: rgba(18,24,30,0.72); backdrop-filter: blur(16px); box-shadow: 0 24px 80px rgba(0,0,0,0.35); }
+    .gate-card h2 { margin: 0; font: 700 2rem/1 Georgia, serif; }
+    .gate-card p { color: rgba(255,255,255,0.78); line-height: 1.55; }
+    .gate-form { display: flex; gap: 0.5rem; margin-top: 1rem; }
+    .gate-form input { min-width: 0; flex: 1; border: 1px solid rgba(255,255,255,0.32); border-radius: 999px; padding: 0.72rem 0.9rem; color: white; background: rgba(0,0,0,0.26); }
+    .gate-form button { border: 0; border-radius: 999px; padding: 0.72rem 1rem; font-weight: 900; color: var(--ink); background: #fff7e8; cursor: pointer; }
+    .gate-error { min-height: 1.25rem; margin-top: 0.7rem; color: #ffd08a; font-weight: 800; }
+    .hero {
+      min-height: 86vh;
+      display: grid;
+      align-items: end;
+      position: relative;
+      isolation: isolate;
+      background: linear-gradient(180deg, rgba(10,12,14,0.18), rgba(10,12,14,0.78)), url('assets/photos/0001-01.jpg') center/cover;
+    }
+    .hero::after { content: ""; position: absolute; inset: auto 0 0; height: 24vh; background: linear-gradient(0deg, var(--paper), transparent); z-index: -1; }
+    .hero-inner { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 0 0 10vh; color: white; }
+    .hero h1 { max-width: 900px; font: 700 clamp(3.6rem, 9vw, 8.8rem)/0.88 Georgia, serif; margin: 0.25rem 0 1.25rem; }
+    .hero p { max-width: 720px; font-size: clamp(1.05rem, 2vw, 1.35rem); line-height: 1.65; color: rgba(255,255,255,0.88); }
+    .eyebrow, .meta { color: #f2ad5f; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; font-weight: 800; }
+    [data-lang="zh"] { display: none; }
+    body.lang-zh [data-lang="en"] { display: none; }
+    body.lang-zh [data-lang="zh"] { display: inline; }
+    body.lang-zh p[data-lang="zh"] { display: block; }
+    .lang-switch { position: fixed; z-index: 1000; right: 1rem; top: 1rem; display: flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid rgba(255,255,255,0.36); border-radius: 999px; background: rgba(18, 24, 30, 0.55); backdrop-filter: blur(12px); }
+    .lang-switch button { border: 0; border-radius: 999px; padding: 0.42rem 0.72rem; color: rgba(255,255,255,0.78); background: transparent; font-weight: 800; cursor: pointer; }
+    .lang-switch button.active { color: var(--ink); background: #fff7e8; }
+    .topline { display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.5rem; }
+    .topline span { border: 1px solid rgba(255,255,255,0.32); border-radius: 999px; padding: 0.45rem 0.75rem; background: rgba(0,0,0,0.18); color: rgba(255,255,255,0.9); }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .map-band { padding: 2rem 0 1rem; }
+    #map { height: min(68vh, 620px); border-radius: 8px; border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(23,32,38,0.14); }
+    .day-section { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 2rem; padding: 3.5rem 0; border-top: 1px solid var(--line); }
+    .day-aside { position: sticky; top: 1rem; align-self: start; }
+    .day-number { display: inline-block; color: white; background: var(--teal); border-radius: 999px; padding: 0.35rem 0.7rem; font-weight: 800; font-size: 0.8rem; }
+    .day-aside h2 { font: 700 clamp(2.1rem, 5vw, 4.2rem)/0.94 Georgia, serif; margin: 1rem 0; }
+    .day-aside p { color: var(--muted); line-height: 1.6; }
+    .day-aside dl { display: grid; gap: 0.6rem; margin-top: 1.2rem; }
+    .day-aside div { border-top: 1px solid var(--line); padding-top: 0.6rem; }
+    .day-aside dt { color: var(--amber); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: 900; }
+    .day-aside dd { margin: 0.16rem 0 0; color: var(--ink); }
+    .day-body { display: grid; gap: 1rem; }
+    .journal-card { background: #ffffff; border: 1px solid var(--line); border-radius: 8px; padding: clamp(1.2rem, 3vw, 2.2rem); box-shadow: 0 16px 42px rgba(23,32,38,0.06); }
+    .journal-card p:not(.eyebrow) { color: #394955; line-height: 1.82; font-size: 1.05rem; margin: 0.8rem 0 0; }
+    .field-notes { margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .field-notes ul { margin: 0.7rem 0 0; padding-left: 1.1rem; color: #394955; line-height: 1.65; }
+    .field-notes li + li { margin-top: 0.45rem; }
+    .field-notes em { color: var(--teal); font-style: normal; }
+    .photo-mosaic { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45rem; }
+    .photo-tile { position: relative; overflow: hidden; border-radius: 8px; min-height: 180px; background: #d8d1c5; }
+    .photo-tile:nth-child(1), .photo-tile:nth-child(8) { grid-column: span 3; grid-row: span 2; min-height: 370px; }
+    .photo-tile:nth-child(2), .photo-tile:nth-child(5), .photo-tile:nth-child(11) { grid-column: span 3; }
+    .photo-tile:nth-child(3), .photo-tile:nth-child(4), .photo-tile:nth-child(6), .photo-tile:nth-child(7), .photo-tile:nth-child(9), .photo-tile:nth-child(10), .photo-tile:nth-child(12) { grid-column: span 2; }
+    .photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 320ms ease; }
+    .photo-tile:hover img { transform: scale(1.035); }
+    .tile-caption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.65rem 0.75rem; background: linear-gradient(0deg, rgba(0,0,0,0.72), rgba(0,0,0,0)); color: white; font-size: 0.8rem; }
+    .tile-caption span { font-weight: 900; color: #ffd08a; }
+    .photo-marker { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--rose); color: white; border: 2px solid white; box-shadow: 0 8px 22px rgba(0,0,0,0.28); font-size: 0.78rem; font-weight: 900; }
+    .day-marker { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--teal); color: white; border: 3px solid #fff7e8; box-shadow: 0 12px 28px rgba(0,0,0,0.3); font-weight: 900; }
+    @media (max-width: 860px) {
+      .day-section { grid-template-columns: 1fr; gap: 1rem; }
+      .day-aside { position: static; }
+      .photo-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .photo-tile, .photo-tile:nth-child(n) { grid-column: span 1; grid-row: auto; min-height: 230px; }
+      .hero { min-height: 78vh; }
+    }
+  </style>
+</head>
+<body class="lang-en locked">
+  <div class="gate" id="passwordGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="gate-card">
+      <p class="eyebrow">Private travel journal</p>
+      <h2 id="gateTitle">Enter Password</h2>
+      <p>This family travel blog is shared privately. Enter the password to continue.</p>
+      <form class="gate-form" id="gateForm">
+        <input id="gatePassword" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+        <button type="submit">Open</button>
+      </form>
+      <div class="gate-error" id="gateError" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="lang-switch" aria-label="Language">
+    <button type="button" class="active" data-set-lang="en">EN</button>
+    <button type="button" data-set-lang="zh">中文</button>
+  </div>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow"><span data-lang="en">NYC to Troy - May 2026</span><span data-lang="zh">纽约到 Troy - 2026 年 5 月</span></p>
+      <h1><span data-lang="en">New York Trip 2026 May</span><span data-lang="zh">纽约之旅 2026 年 5 月</span></h1>
+      <p><span data-lang="en">A family travel journal for the week Kristy and I visited New York, then headed up to RPI to celebrate James's graduation. The map follows the route; the photos keep the small moments alive.</span><span data-lang="zh">这是 Kristy 和我去纽约、再到 RPI 参加 James 毕业典礼的一周家庭旅行日记。地图记录路线，照片留下那些小而重要的瞬间。</span></p>
+      <div class="topline">
+        <span><span data-lang="en">5 days</span><span data-lang="zh">5 天</span></span>
+        <span><span data-lang="en">60 curated photos</span><span data-lang="zh">精选 60 张照片</span></span>
+        <span>NYC, Harbor, RPI</span>
+        <span><span data-lang="en">Generated June 01, 2026 at 05:06 PM</span><span data-lang="zh">生成时间 June 01, 2026 at 05:06 PM</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="map-band">
+      <div class="wrap">
+        <div id="map"></div>
+      </div>
+    </section>
+    <section class="wrap">
+      
+            <section class="day-section" id="day-1">
+              <aside class="day-aside">
+                <span class="day-number"><span data-lang="en">Day 1</span><span data-lang="zh">第 1 天</span></span>
+                <h2><span data-lang="en">First night under the lights</span><span data-lang="zh">灯光下的第一个夜晚</span></h2>
+                <p><span data-lang="en">Times Square gave the trip its opening jolt: bright screens, late-night crowds, taxis, theater signs, and that slightly unreal feeling of stepping into a place already familiar from a thousand movies.</span><span data-lang="zh">时代广场给这次旅行一个明亮而热闹的开场：广告牌、人潮、出租车和剧院灯光，把纽约的能量一下子推到我们面前。</span></p>
+                <dl>
+                  <div><dt><span data-lang="en">Date</span><span data-lang="zh">日期</span></dt><dd>May 12, 2026</dd></div>
+                  <div><dt><span data-lang="en">Place</span><span data-lang="zh">地点</span></dt><dd>Times Square, New York City</dd></div>
+                  <div><dt><span data-lang="en">Photos</span><span data-lang="zh">照片</span></dt><dd><span data-lang="en">12 selected</span><span data-lang="zh">精选 12 张</span></dd></div>
+                </dl>
+              </aside>
+              <div class="day-body">
+                <div class="journal-card">
+                  <p class="eyebrow"><span data-lang="en">Arrival energy</span><span data-lang="zh">抵达纽约</span></p>
+                  <p data-lang="en">Kristy and I started the trip in the middle of New York&#x27;s loudest welcome sign. Times Square is not quiet, subtle, or especially restful, but that was exactly the point on our first night: the city announced itself in color, traffic, movement, and people flowing in every direction. I kept thinking how different this was from the graduation weekend waiting for us upstate, and how this family trip was beginning with pure New York voltage.</p>
+<p data-lang="en">The square has been a gathering place since the old Longacre Square was renamed after The New York Times moved there in 1904. Its neon and billboards turned it into a symbol of modern Manhattan, sometimes chaotic and sometimes beautiful in the same breath. For me, this night was less about checking off a landmark and more about letting the trip begin with a shared sense of wonder before we headed toward James and RPI.</p>
+                  <p data-lang="zh">Kristy 和我把这次旅行的第一晚留给了时代广场。这里并不安静，也不含蓄，但正因为这样，它很适合作为纽约的开场。四周是灯光、车流、游客和匆忙穿过街口的人，我一边看着这些熟悉又陌生的画面，一边想到几天后我们要去 Troy 参加 James 的毕业典礼。这趟家庭旅行，就这样从纽约最有冲击力的地方开始了。</p>
+<p data-lang="zh">时代广场原来叫 Longacre Square，1904 年《纽约时报》搬到这里之后才改成现在的名字。后来霓虹灯、剧院和巨型广告牌让它成为现代曼哈顿最醒目的象征之一。对我来说，这一晚不只是打卡一个景点，而是和 Kristy 一起感受旅行真正开始的那一刻，然后慢慢把心情带向 James 和 RPI。</p>
+                  
+                </div>
+                <div class="photo-mosaic">
+                <article id="photo-0001" class="photo-tile scroll-mt-24" data-photo="1">
+                  <img src="assets/photos/0001-01.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>01</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0002" class="photo-tile scroll-mt-24" data-photo="2">
+                  <img src="assets/photos/0002-02.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>02</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0003" class="photo-tile scroll-mt-24" data-photo="3">
+                  <img src="assets/photos/0003-03.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>03</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0004" class="photo-tile scroll-mt-24" data-photo="4">
+                  <img src="assets/photos/0004-04.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>04</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0005" class="photo-tile scroll-mt-24" data-photo="5">
+                  <img src="assets/photos/0005-05.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>05</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0006" class="photo-tile scroll-mt-24" data-photo="6">
+                  <img src="assets/photos/0006-06.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>06</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0007" class="photo-tile scroll-mt-24" data-photo="7">
+                  <img src="assets/photos/0007-07.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>07</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0008" class="photo-tile scroll-mt-24" data-photo="8">
+                  <img src="assets/photos/0008-08.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>08</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0009" class="photo-tile scroll-mt-24" data-photo="9">
+                  <img src="assets/photos/0009-09.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>09</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0010" class="photo-tile scroll-mt-24" data-photo="10">
+                  <img src="assets/photos/0010-10.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>10</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0011" class="photo-tile scroll-mt-24" data-photo="11">
+                  <img src="assets/photos/0011-11.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>11</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0012" class="photo-tile scroll-mt-24" data-photo="12">
+                  <img src="assets/photos/0012-12.jpg" alt="Times Square, New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>12</span>
+                    <strong>Times Square, New York City</strong>
+                  </div>
+                </article>
+                </div>
+              </div>
+            </section>
+            
+            <section class="day-section" id="day-2">
+              <aside class="day-aside">
+                <span class="day-number"><span data-lang="en">Day 2</span><span data-lang="zh">第 2 天</span></span>
+                <h2><span data-lang="en">Finding the rhythm of the city</span><span data-lang="zh">慢慢找到城市的节奏</span></h2>
+                <p><span data-lang="en">A day of walking, looking up, crossing streets, noticing architecture, food carts, plazas, storefronts, and the everyday theater of Manhattan.</span><span data-lang="zh">这一天更多是走路、抬头看建筑、穿过街道、注意小吃摊、广场、店面和曼哈顿日常生活里的戏剧感。</span></p>
+                <dl>
+                  <div><dt><span data-lang="en">Date</span><span data-lang="zh">日期</span></dt><dd>May 13, 2026</dd></div>
+                  <div><dt><span data-lang="en">Place</span><span data-lang="zh">地点</span></dt><dd>New York City</dd></div>
+                  <div><dt><span data-lang="en">Photos</span><span data-lang="zh">照片</span></dt><dd><span data-lang="en">12 selected</span><span data-lang="zh">精选 12 张</span></dd></div>
+                </dl>
+              </aside>
+              <div class="day-body">
+                <div class="journal-card">
+                  <p class="eyebrow"><span data-lang="en">Manhattan walking day</span><span data-lang="zh">曼哈顿漫步</span></p>
+                  <p data-lang="en">Our second day felt like learning the city&#x27;s pace. Kristy and I moved through Manhattan with no need to make every minute efficient; the pleasure was in noticing things together: buildings stacked against the sky, little pockets of shade, people carrying coffee with purpose, and the way New York turns ordinary sidewalks into a constantly changing stage. Somewhere in the back of my mind was James, and the reason we had come east, but this day gave us time to simply be travelers.</p>
+<p data-lang="en">New York is layered in a way few cities are. Dutch trading post, immigrant port, financial capital, theater town, food city, neighborhood city: all of those histories sit on top of each other. The photos from this day do not need to prove we saw everything. They show something better: the fragments that stay with you after a long city walk, the parts that make a place feel alive rather than summarized.</p>
+                  <p data-lang="zh">第二天像是在学习纽约的节奏。Kristy 和我没有把每一分钟都安排得很满，反而更享受边走边看的过程：高楼在天际线里一层层展开，街角有咖啡、橱窗和匆忙的人群，普通的人行道也像一个不断变换的舞台。James 和毕业典礼一直在心里，但这一天让我们先单纯地做一对旅行中的夫妻。</p>
+<p data-lang="zh">纽约的历史是一层一层叠起来的：从早期荷兰贸易据点，到移民港口、金融中心、剧院城市、美食城市和无数社区组成的生活城市。照片不一定能证明我们看完了什么，却留下了更真实的东西：长时间走过一座城市之后，还会在记忆里发亮的那些片段。</p>
+                  
+                </div>
+                <div class="photo-mosaic">
+                <article id="photo-0013" class="photo-tile scroll-mt-24" data-photo="1">
+                  <img src="assets/photos/0013-01.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>01</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0014" class="photo-tile scroll-mt-24" data-photo="2">
+                  <img src="assets/photos/0014-02.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>02</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0015" class="photo-tile scroll-mt-24" data-photo="3">
+                  <img src="assets/photos/0015-03.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>03</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0016" class="photo-tile scroll-mt-24" data-photo="4">
+                  <img src="assets/photos/0016-04.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>04</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0017" class="photo-tile scroll-mt-24" data-photo="5">
+                  <img src="assets/photos/0017-05.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>05</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0018" class="photo-tile scroll-mt-24" data-photo="6">
+                  <img src="assets/photos/0018-06.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>06</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0019" class="photo-tile scroll-mt-24" data-photo="7">
+                  <img src="assets/photos/0019-07.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>07</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0020" class="photo-tile scroll-mt-24" data-photo="8">
+                  <img src="assets/photos/0020-08.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>08</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0021" class="photo-tile scroll-mt-24" data-photo="9">
+                  <img src="assets/photos/0021-09.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>09</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0022" class="photo-tile scroll-mt-24" data-photo="10">
+                  <img src="assets/photos/0022-10.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>10</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0023" class="photo-tile scroll-mt-24" data-photo="11">
+                  <img src="assets/photos/0023-11.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>11</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0024" class="photo-tile scroll-mt-24" data-photo="12">
+                  <img src="assets/photos/0024-12.jpg" alt="New York City" loading="lazy">
+                  <div class="tile-caption">
+                    <span>12</span>
+                    <strong>New York City</strong>
+                  </div>
+                </article>
+                </div>
+              </div>
+            </section>
+            
+            <section class="day-section" id="day-3">
+              <aside class="day-aside">
+                <span class="day-number"><span data-lang="en">Day 3</span><span data-lang="zh">第 3 天</span></span>
+                <h2><span data-lang="en">Out on the water with Liberty in view</span><span data-lang="zh">在水面上望见自由女神</span></h2>
+                <p><span data-lang="en">The harbor day carried a quieter, wider feeling: open water, skyline edges, Ellis Island, ferries, and the Statue of Liberty standing as both monument and memory.</span><span data-lang="zh">这一天的气氛更开阔也更安静：海港、渡轮、天际线、Ellis Island 和站在水边的自由女神。</span></p>
+                <dl>
+                  <div><dt><span data-lang="en">Date</span><span data-lang="zh">日期</span></dt><dd>May 14, 2026</dd></div>
+                  <div><dt><span data-lang="en">Place</span><span data-lang="zh">地点</span></dt><dd>Statue of Liberty and New York Harbor</dd></div>
+                  <div><dt><span data-lang="en">Photos</span><span data-lang="zh">照片</span></dt><dd><span data-lang="en">12 selected</span><span data-lang="zh">精选 12 张</span></dd></div>
+                </dl>
+              </aside>
+              <div class="day-body">
+                <div class="journal-card">
+                  <p class="eyebrow"><span data-lang="en">Harbor memory</span><span data-lang="zh">纽约港记忆</span></p>
+                  <p data-lang="en">The Statue of Liberty day changed the scale of the trip. After the density of Manhattan, the harbor opened everything up: sky, water, wind, and the city seen from a little distance. Kristy and I had one of those classic New York views that still works because it is not only famous; it is emotionally legible. The statue is small from far away and enormous in meaning, and it made the trip feel connected to a much bigger American story.</p>
+<p data-lang="en">Dedicated in 1886, Liberty Enlightening the World became inseparable from Ellis Island and the generations who arrived through New York Harbor. That history was easy to think about while looking across the water. We were here for James&#x27;s graduation, a family milestone built from years of work, and the harbor gave me a way to hold that pride inside a broader feeling of arrival, hope, and movement.</p>
+                  <p data-lang="zh">去看自由女神的这一天，让旅行的尺度一下子变大了。离开曼哈顿密集的街区之后，纽约港把天空、水面和城市边缘都打开了。Kristy 和我站在水边或船上看向远处，那个画面之所以经典，不只是因为它有名，而是因为它很容易让人理解：自由女神从远处看并不巨大，但她代表的意义很大。</p>
+<p data-lang="zh">自由女神像在 1886 年落成，后来和 Ellis Island 以及无数移民抵达美国的故事紧紧连在一起。望着港口时，很自然会想到“到达”和“开始”这些词。我们这次来东岸，是为了 James 的毕业，一个由多年努力积累出来的家庭时刻；而纽约港让这种骄傲多了一层更宽广的历史背景。</p>
+                  
+                </div>
+                <div class="photo-mosaic">
+                <article id="photo-0025" class="photo-tile scroll-mt-24" data-photo="1">
+                  <img src="assets/photos/0025-01.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>01</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0026" class="photo-tile scroll-mt-24" data-photo="2">
+                  <img src="assets/photos/0026-02.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>02</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0027" class="photo-tile scroll-mt-24" data-photo="3">
+                  <img src="assets/photos/0027-03.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>03</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0028" class="photo-tile scroll-mt-24" data-photo="4">
+                  <img src="assets/photos/0028-04.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>04</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0029" class="photo-tile scroll-mt-24" data-photo="5">
+                  <img src="assets/photos/0029-05.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>05</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0030" class="photo-tile scroll-mt-24" data-photo="6">
+                  <img src="assets/photos/0030-06.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>06</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0031" class="photo-tile scroll-mt-24" data-photo="7">
+                  <img src="assets/photos/0031-07.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>07</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0032" class="photo-tile scroll-mt-24" data-photo="8">
+                  <img src="assets/photos/0032-08.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>08</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0033" class="photo-tile scroll-mt-24" data-photo="9">
+                  <img src="assets/photos/0033-09.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>09</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0034" class="photo-tile scroll-mt-24" data-photo="10">
+                  <img src="assets/photos/0034-10.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>10</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0035" class="photo-tile scroll-mt-24" data-photo="11">
+                  <img src="assets/photos/0035-11.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>11</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0036" class="photo-tile scroll-mt-24" data-photo="12">
+                  <img src="assets/photos/0036-12.jpg" alt="Statue of Liberty and New York Harbor" loading="lazy">
+                  <div class="tile-caption">
+                    <span>12</span>
+                    <strong>Statue of Liberty and New York Harbor</strong>
+                  </div>
+                </article>
+                </div>
+              </div>
+            </section>
+            
+            <section class="day-section" id="day-4">
+              <aside class="day-aside">
+                <span class="day-number"><span data-lang="en">Day 4</span><span data-lang="zh">第 4 天</span></span>
+                <h2><span data-lang="en">Seeing the campus before the ceremony</span><span data-lang="zh">典礼前看见他的 RPI 世界</span></h2>
+                <p><span data-lang="en">The trip shifted from sightseeing to family meaning: Troy, RPI buildings, campus paths, and the feeling of seeing James&#x27;s college world up close.</span><span data-lang="zh">旅行从城市观光转向更私人的家庭意义：Troy、RPI 的建筑、校园道路，以及作为父母走进 James 大学生活场景的感受。</span></p>
+                <dl>
+                  <div><dt><span data-lang="en">Date</span><span data-lang="zh">日期</span></dt><dd>May 15, 2026</dd></div>
+                  <div><dt><span data-lang="en">Place</span><span data-lang="zh">地点</span></dt><dd>Rensselaer Polytechnic Institute, Troy, New York</dd></div>
+                  <div><dt><span data-lang="en">Photos</span><span data-lang="zh">照片</span></dt><dd><span data-lang="en">12 selected</span><span data-lang="zh">精选 12 张</span></dd></div>
+                </dl>
+              </aside>
+              <div class="day-body">
+                <div class="journal-card">
+                  <p class="eyebrow"><span data-lang="en">James&#x27;s RPI world</span><span data-lang="zh">走进 James 的校园</span></p>
+                  <p data-lang="en">By the time we reached RPI, the trip changed character. New York City had been full of spectacle, but Troy made everything more personal. Kristy and I were no longer just visiting landmarks; we were walking through James&#x27;s world, seeing the campus spaces that had held his ordinary days, his work, his routines, and the years that led to graduation. That is a different kind of sightseeing, quieter and much closer to the heart.</p>
+<p data-lang="en">Rensselaer Polytechnic Institute was founded in 1824 and is often described as the oldest technological research university in the English-speaking world. Knowing that history made the campus feel rooted, but the real meaning for us was immediate: this was where James had built part of his future. The photos from the tour are not just architecture and paths; they are a parent&#x27;s attempt to remember the setting before the big day arrived.</p>
+                  <p data-lang="zh">到 RPI 之后，旅行的性质明显变了。纽约给我们的是热闹和景观，Troy 给我们的则更靠近心里。Kristy 和我不再只是看一个景点，而是在走进 James 这些年生活和学习过的地方：校园里的路、楼、草地和日常空间。作为父母，这是一种很不一样的参观，安静，却很有分量。</p>
+<p data-lang="zh">Rensselaer Polytechnic Institute 创立于 1824 年，常被称为英语世界历史最悠久的理工研究型大学之一。知道这段历史，会让校园显得更有根基；但对我们来说，最重要的意义仍然很直接：这里是 James 为未来努力过的地方。校园照片记录的不只是建筑，也是毕业前一天我们想要记住的背景。</p>
+                  
+                </div>
+                <div class="photo-mosaic">
+                <article id="photo-0037" class="photo-tile scroll-mt-24" data-photo="1">
+                  <img src="assets/photos/0037-01.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>01</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0038" class="photo-tile scroll-mt-24" data-photo="2">
+                  <img src="assets/photos/0038-02.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>02</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0039" class="photo-tile scroll-mt-24" data-photo="3">
+                  <img src="assets/photos/0039-03.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>03</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0040" class="photo-tile scroll-mt-24" data-photo="4">
+                  <img src="assets/photos/0040-04.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>04</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0041" class="photo-tile scroll-mt-24" data-photo="5">
+                  <img src="assets/photos/0041-05.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>05</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0042" class="photo-tile scroll-mt-24" data-photo="6">
+                  <img src="assets/photos/0042-06.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>06</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0043" class="photo-tile scroll-mt-24" data-photo="7">
+                  <img src="assets/photos/0043-07.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>07</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0044" class="photo-tile scroll-mt-24" data-photo="8">
+                  <img src="assets/photos/0044-08.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>08</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0045" class="photo-tile scroll-mt-24" data-photo="9">
+                  <img src="assets/photos/0045-09.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>09</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0046" class="photo-tile scroll-mt-24" data-photo="10">
+                  <img src="assets/photos/0046-10.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>10</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0047" class="photo-tile scroll-mt-24" data-photo="11">
+                  <img src="assets/photos/0047-11.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>11</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0048" class="photo-tile scroll-mt-24" data-photo="12">
+                  <img src="assets/photos/0048-12.jpg" alt="Rensselaer Polytechnic Institute, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>12</span>
+                    <strong>Rensselaer Polytechnic Institute, Troy, New York</strong>
+                  </div>
+                </article>
+                </div>
+              </div>
+            </section>
+            
+            <section class="day-section" id="day-5">
+              <aside class="day-aside">
+                <span class="day-number"><span data-lang="en">Day 5</span><span data-lang="zh">第 5 天</span></span>
+                <h2><span data-lang="en">A proud morning for James</span><span data-lang="zh">为 James 骄傲的早晨</span></h2>
+                <p><span data-lang="en">The emotional center of the trip: caps and gowns, families gathering, the ceremony field, and the quiet pride of watching James reach this milestone.</span><span data-lang="zh">这是整趟旅行的核心：学位袍、毕业帽、聚集的家人、典礼现场，以及看着 James 走到这个里程碑时那种安静的骄傲。</span></p>
+                <dl>
+                  <div><dt><span data-lang="en">Date</span><span data-lang="zh">日期</span></dt><dd>May 16, 2026</dd></div>
+                  <div><dt><span data-lang="en">Place</span><span data-lang="zh">地点</span></dt><dd>RPI graduation, Troy, New York</dd></div>
+                  <div><dt><span data-lang="en">Photos</span><span data-lang="zh">照片</span></dt><dd><span data-lang="en">12 selected</span><span data-lang="zh">精选 12 张</span></dd></div>
+                </dl>
+              </aside>
+              <div class="day-body">
+                <div class="journal-card">
+                  <p class="eyebrow"><span data-lang="en">Graduation day</span><span data-lang="zh">毕业日</span></p>
+                  <p data-lang="en">Graduation morning was the reason everything else on the trip had a destination. Kristy and I were surrounded by families, robes, caps, phones held high, and that particular mixture of celebration and disbelief that comes when years of work gather into one ceremony. Watching James reach this day, I felt proud in a way that did not need much decoration. Some milestones are large because they are public; others are large because you know the private effort behind them.</p>
+<p data-lang="en">Commencements are rituals, but good rituals help us understand change. RPI&#x27;s long history gave the day a formal frame, yet what I will remember most is the human scale: parents looking for their children in the crowd, graduates moving from one chapter to the next, and the feeling that our family had traveled from the lights of New York to this field in Troy for one very good reason.</p>
+                  <p data-lang="zh">毕业典礼这一天，是整趟旅行真正的目的地。Kristy 和我在人群中，看见家长们举着手机，毕业生穿着袍子和帽子，空气里有庆祝，也有一点不真实的感觉。看着 James 走到这一天，我心里的骄傲其实不需要太多修饰。有些里程碑之所以重要，是因为它公开而隆重；有些则是因为我们知道背后那些年复一年的努力。</p>
+<p data-lang="zh">毕业典礼是一种仪式，而好的仪式会帮助我们理解人生阶段的转换。RPI 的历史给这一天一个庄重的背景，但我最会记得的还是人的尺度：父母在人群里寻找自己的孩子，毕业生从一个阶段走向下一个阶段，而我们一家人从纽约的灯光来到 Troy 的典礼现场，只为了见证这个非常值得纪念的时刻。</p>
+                  
+                </div>
+                <div class="photo-mosaic">
+                <article id="photo-0049" class="photo-tile scroll-mt-24" data-photo="1">
+                  <img src="assets/photos/0049-01.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>01</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0050" class="photo-tile scroll-mt-24" data-photo="2">
+                  <img src="assets/photos/0050-02.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>02</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0051" class="photo-tile scroll-mt-24" data-photo="3">
+                  <img src="assets/photos/0051-03.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>03</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0052" class="photo-tile scroll-mt-24" data-photo="4">
+                  <img src="assets/photos/0052-04.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>04</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0053" class="photo-tile scroll-mt-24" data-photo="5">
+                  <img src="assets/photos/0053-05.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>05</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0054" class="photo-tile scroll-mt-24" data-photo="6">
+                  <img src="assets/photos/0054-06.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>06</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0055" class="photo-tile scroll-mt-24" data-photo="7">
+                  <img src="assets/photos/0055-07.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>07</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0056" class="photo-tile scroll-mt-24" data-photo="8">
+                  <img src="assets/photos/0056-08.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>08</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0057" class="photo-tile scroll-mt-24" data-photo="9">
+                  <img src="assets/photos/0057-09.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>09</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0058" class="photo-tile scroll-mt-24" data-photo="10">
+                  <img src="assets/photos/0058-10.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>10</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0059" class="photo-tile scroll-mt-24" data-photo="11">
+                  <img src="assets/photos/0059-11.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>11</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                
+                <article id="photo-0060" class="photo-tile scroll-mt-24" data-photo="12">
+                  <img src="assets/photos/0060-12.jpg" alt="RPI graduation, Troy, New York" loading="lazy">
+                  <div class="tile-caption">
+                    <span>12</span>
+                    <strong>RPI graduation, Troy, New York</strong>
+                  </div>
+                </article>
+                </div>
+              </div>
+            </section>
+            
+    </section>
+  </main>
+
+  <script>
+    const BLOG_PASSWORD = "James2026";
+    const gate = document.getElementById("passwordGate");
+    const gateForm = document.getElementById("gateForm");
+    const gatePassword = document.getElementById("gatePassword");
+    const gateError = document.getElementById("gateError");
+    const unlockBlog = () => {
+      document.body.classList.remove("locked");
+      gate.classList.add("hidden");
+      sessionStorage.setItem("nyTripUnlocked", "true");
+    };
+    if (sessionStorage.getItem("nyTripUnlocked") === "true") {
+      unlockBlog();
+    } else {
+      setTimeout(() => gatePassword.focus(), 50);
+    }
+    gateForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (gatePassword.value === BLOG_PASSWORD) {
+        unlockBlog();
+      } else {
+        gateError.textContent = "Incorrect password.";
+        gatePassword.select();
+      }
+    });
+
+    const setLanguage = (lang) => {
+      document.body.classList.toggle("lang-zh", lang === "zh");
+      document.body.classList.toggle("lang-en", lang !== "zh");
+      document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
+      localStorage.setItem("nyTripLang", lang);
+      document.querySelectorAll("[data-set-lang]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.setLang === lang);
+      });
+    };
+    document.querySelectorAll("[data-set-lang]").forEach((button) => {
+      button.addEventListener("click", () => setLanguage(button.dataset.setLang));
+    });
+    setLanguage(localStorage.getItem("nyTripLang") || "en");
+
+    const markers = [{"id": "photo-0001", "title": "Times Square, New York City", "lat": 40.758, "lng": -73.9837, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0001-01.jpg", "day": 1}, {"id": "photo-0002", "title": "Times Square, New York City", "lat": 40.759456, "lng": -73.985615, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0002-02.jpg", "day": 1}, {"id": "photo-0003", "title": "Times Square, New York City", "lat": 40.757827, "lng": -73.988546, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0003-03.jpg", "day": 1}, {"id": "photo-0004", "title": "Times Square, New York City", "lat": 40.755808, "lng": -73.984979, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0004-04.jpg", "day": 1}, {"id": "photo-0005", "title": "Times Square, New York City", "lat": 40.758203, "lng": -73.983732, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0005-05.jpg", "day": 1}, {"id": "photo-0006", "title": "Times Square, New York City", "lat": 40.759418, "lng": -73.986068, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0006-06.jpg", "day": 1}, {"id": "photo-0007", "title": "Times Square, New York City", "lat": 40.757487, "lng": -73.988438, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0007-07.jpg", "day": 1}, {"id": "photo-0008", "title": "Times Square, New York City", "lat": 40.755906, "lng": -73.984303, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0008-08.jpg", "day": 1}, {"id": "photo-0009", "title": "Times Square, New York City", "lat": 40.758398, "lng": -73.983827, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0009-09.jpg", "day": 1}, {"id": "photo-0010", "title": "Times Square, New York City", "lat": 40.759328, "lng": -73.986502, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0010-10.jpg", "day": 1}, {"id": "photo-0011", "title": "Times Square, New York City", "lat": 40.757165, "lng": -73.988225, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0011-11.jpg", "day": 1}, {"id": "photo-0012", "title": "Times Square, New York City", "lat": 40.756078, "lng": -73.983669, "date": "May 12, 2026", "album": "20260512 NYC Times Square", "thumb": "assets/photos/0012-12.jpg", "day": 1}, {"id": "photo-0013", "title": "New York City", "lat": 40.7536, "lng": -73.9814, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0013-01.jpg", "day": 2}, {"id": "photo-0014", "title": "New York City", "lat": 40.755056, "lng": -73.983315, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0014-02.jpg", "day": 2}, {"id": "photo-0015", "title": "New York City", "lat": 40.753427, "lng": -73.986246, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0015-03.jpg", "day": 2}, {"id": "photo-0016", "title": "New York City", "lat": 40.751408, "lng": -73.982679, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0016-04.jpg", "day": 2}, {"id": "photo-0017", "title": "New York City", "lat": 40.753803, "lng": -73.981432, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0017-05.jpg", "day": 2}, {"id": "photo-0018", "title": "New York City", "lat": 40.755018, "lng": -73.983768, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0018-06.jpg", "day": 2}, {"id": "photo-0019", "title": "New York City", "lat": 40.753087, "lng": -73.986138, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0019-07.jpg", "day": 2}, {"id": "photo-0020", "title": "New York City", "lat": 40.751506, "lng": -73.982003, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0020-08.jpg", "day": 2}, {"id": "photo-0021", "title": "New York City", "lat": 40.753998, "lng": -73.981527, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0021-09.jpg", "day": 2}, {"id": "photo-0022", "title": "New York City", "lat": 40.754928, "lng": -73.984202, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0022-10.jpg", "day": 2}, {"id": "photo-0023", "title": "New York City", "lat": 40.752765, "lng": -73.985925, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0023-11.jpg", "day": 2}, {"id": "photo-0024", "title": "New York City", "lat": 40.751678, "lng": -73.981369, "date": "May 13, 2026", "album": "20260513 NYC", "thumb": "assets/photos/0024-12.jpg", "day": 2}, {"id": "photo-0025", "title": "Statue of Liberty and New York Harbor", "lat": 40.6892, "lng": -74.0427, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0025-01.jpg", "day": 3}, {"id": "photo-0026", "title": "Statue of Liberty and New York Harbor", "lat": 40.690656, "lng": -74.044615, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0026-02.jpg", "day": 3}, {"id": "photo-0027", "title": "Statue of Liberty and New York Harbor", "lat": 40.689027, "lng": -74.047546, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0027-03.jpg", "day": 3}, {"id": "photo-0028", "title": "Statue of Liberty and New York Harbor", "lat": 40.687008, "lng": -74.043979, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0028-04.jpg", "day": 3}, {"id": "photo-0029", "title": "Statue of Liberty and New York Harbor", "lat": 40.689403, "lng": -74.042732, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0029-05.jpg", "day": 3}, {"id": "photo-0030", "title": "Statue of Liberty and New York Harbor", "lat": 40.690618, "lng": -74.045068, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0030-06.jpg", "day": 3}, {"id": "photo-0031", "title": "Statue of Liberty and New York Harbor", "lat": 40.688687, "lng": -74.047438, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0031-07.jpg", "day": 3}, {"id": "photo-0032", "title": "Statue of Liberty and New York Harbor", "lat": 40.687106, "lng": -74.043303, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0032-08.jpg", "day": 3}, {"id": "photo-0033", "title": "Statue of Liberty and New York Harbor", "lat": 40.689598, "lng": -74.042827, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0033-09.jpg", "day": 3}, {"id": "photo-0034", "title": "Statue of Liberty and New York Harbor", "lat": 40.690528, "lng": -74.045502, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0034-10.jpg", "day": 3}, {"id": "photo-0035", "title": "Statue of Liberty and New York Harbor", "lat": 40.688365, "lng": -74.047225, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0035-11.jpg", "day": 3}, {"id": "photo-0036", "title": "Statue of Liberty and New York Harbor", "lat": 40.687278, "lng": -74.042669, "date": "May 14, 2026", "album": "20260514 NYC Statue of Liberty", "thumb": "assets/photos/0036-12.jpg", "day": 3}, {"id": "photo-0037", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.7298, "lng": -73.6771, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0037-01.jpg", "day": 4}, {"id": "photo-0038", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.731256, "lng": -73.679015, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0038-02.jpg", "day": 4}, {"id": "photo-0039", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.729627, "lng": -73.681946, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0039-03.jpg", "day": 4}, {"id": "photo-0040", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.727608, "lng": -73.678379, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0040-04.jpg", "day": 4}, {"id": "photo-0041", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.730003, "lng": -73.677132, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0041-05.jpg", "day": 4}, {"id": "photo-0042", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.731218, "lng": -73.679468, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0042-06.jpg", "day": 4}, {"id": "photo-0043", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.729287, "lng": -73.681838, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0043-07.jpg", "day": 4}, {"id": "photo-0044", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.727706, "lng": -73.677703, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0044-08.jpg", "day": 4}, {"id": "photo-0045", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.730198, "lng": -73.677227, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0045-09.jpg", "day": 4}, {"id": "photo-0046", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.731128, "lng": -73.679902, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0046-10.jpg", "day": 4}, {"id": "photo-0047", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.728965, "lng": -73.681625, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0047-11.jpg", "day": 4}, {"id": "photo-0048", "title": "Rensselaer Polytechnic Institute, Troy, New York", "lat": 42.727878, "lng": -73.677069, "date": "May 15, 2026", "album": "20260515 - RPI Campus Tour", "thumb": "assets/photos/0048-12.jpg", "day": 4}, {"id": "photo-0049", "title": "RPI graduation, Troy, New York", "lat": 42.7284, "lng": -73.6771, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0049-01.jpg", "day": 5}, {"id": "photo-0050", "title": "RPI graduation, Troy, New York", "lat": 42.729856, "lng": -73.679015, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0050-02.jpg", "day": 5}, {"id": "photo-0051", "title": "RPI graduation, Troy, New York", "lat": 42.728227, "lng": -73.681946, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0051-03.jpg", "day": 5}, {"id": "photo-0052", "title": "RPI graduation, Troy, New York", "lat": 42.726208, "lng": -73.678379, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0052-04.jpg", "day": 5}, {"id": "photo-0053", "title": "RPI graduation, Troy, New York", "lat": 42.728603, "lng": -73.677132, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0053-05.jpg", "day": 5}, {"id": "photo-0054", "title": "RPI graduation, Troy, New York", "lat": 42.729818, "lng": -73.679468, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0054-06.jpg", "day": 5}, {"id": "photo-0055", "title": "RPI graduation, Troy, New York", "lat": 42.727887, "lng": -73.681838, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0055-07.jpg", "day": 5}, {"id": "photo-0056", "title": "RPI graduation, Troy, New York", "lat": 42.726306, "lng": -73.677703, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0056-08.jpg", "day": 5}, {"id": "photo-0057", "title": "RPI graduation, Troy, New York", "lat": 42.728798, "lng": -73.677227, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0057-09.jpg", "day": 5}, {"id": "photo-0058", "title": "RPI graduation, Troy, New York", "lat": 42.729728, "lng": -73.679902, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0058-10.jpg", "day": 5}, {"id": "photo-0059", "title": "RPI graduation, Troy, New York", "lat": 42.727565, "lng": -73.681625, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0059-11.jpg", "day": 5}, {"id": "photo-0060", "title": "RPI graduation, Troy, New York", "lat": 42.726478, "lng": -73.677069, "date": "May 16, 2026", "album": "20260516 RPI Graduation", "thumb": "assets/photos/0060-12.jpg", "day": 5}];
+    const routeDays = [{"day": 1, "date": "May 12, 2026", "title": "First night under the lights", "lat": 40.758, "lng": -73.9855, "target": "photo-0001"}, {"day": 2, "date": "May 13, 2026", "title": "Finding the rhythm of the city", "lat": 40.7536, "lng": -73.9832, "target": "photo-0013"}, {"day": 3, "date": "May 14, 2026", "title": "Out on the water with Liberty in view", "lat": 40.6892, "lng": -74.0445, "target": "photo-0025"}, {"day": 4, "date": "May 15, 2026", "title": "Seeing the campus before the ceremony", "lat": 42.7298, "lng": -73.6789, "target": "photo-0037"}, {"day": 5, "date": "May 16, 2026", "title": "A proud morning for James", "lat": 42.7284, "lng": -73.6789, "target": "photo-0049"}];
+    const map = L.map("map", { scrollWheelZoom: false }).setView([40.758, -73.9855], 9);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    const latLngs = [];
+    routeDays.forEach((item) => {
+      const icon = L.divIcon({ className: "", html: `<div class="day-marker">${item.day}</div>`, iconSize: [42, 42], iconAnchor: [21, 21] });
+      const marker = L.marker([item.lat, item.lng], { icon }).addTo(map);
+      marker.bindPopup(`<strong>Day ${item.day}: ${item.title}</strong><br>${item.date}`);
+      marker.on("click", () => {
+        document.getElementById(item.target)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      latLngs.push([item.lat, item.lng]);
+    });
+    markers.forEach((item) => {
+      const icon = L.divIcon({ className: "", html: `<div class="photo-marker">${item.day}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+      const marker = L.marker([item.lat, item.lng], { icon, opacity: 0.82 }).addTo(map);
+      marker.bindPopup(`<strong>${item.album}</strong><br>${item.date}<br>Click the pin to jump to this photo.`);
+      marker.on("click", () => {
+        document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    if (latLngs.length > 1) {
+      L.polyline(latLngs, { color: "#c77728", weight: 4, opacity: 0.82 }).addTo(map);
+      map.fitBounds(latLngs, { padding: [34, 34] });
+    }
+  </script>
+</body>
+</html>
